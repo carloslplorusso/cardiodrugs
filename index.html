@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>INBDE Pro - Pharmacology Reference</title>
+    <style>
+        /* --- YOUR PROVIDED CSS STARTS HERE --- */
+        :root {
+            --primary-color: #fcdc11; /* Amarillo */
+            --primary-dark: #121212;  /* Negro/Oscuro */
+            --light-bg: #faf9f9;    /* Blanco Roto */
+            --white: #faf9f9;       /* Blanco Roto */
+            --border-color: rgba(18, 18, 18, 0.2); 
+            --correct-bg: #e6fcf5;
+            --incorrect-bg: #fff5f5;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--light-bg);
+            color: var(--primary-dark);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+
+        /* --- Main Container --- */
+        .quiz-container {
+            max-width: 800px;
+            margin: 20px auto;
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            min-height: 80vh; /* Added for better look */
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* --- Header --- */
+        header {
+            padding: 20px 30px;
+            background-color: var(--primary-color);
+            color: var(--primary-dark);
+            border-bottom: 1px solid var(--primary-dark);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 1.6em;
+        }
+        header h1 a {
+            color: var(--primary-dark);
+            text-decoration: none;
+        }
+        #progressText {
+            margin: 5px 0 0;
+            font-size: 1em;
+            opacity: 0.9;
+            font-weight: 600;
+        }
+
+        /* --- Input Area (Reused for Search) --- */
+        #start-area {
+            padding: 30px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        #user-email { /* Reused for Search Input */
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 1em;
+        }
+        
+        /* --- Quiz Body (Reused for Content) --- */
+        #quizBody {
+            padding: 30px;
+            flex-grow: 1;
+        }
+        .question-title {
+            font-weight: 600;
+            font-size: 1.15em;
+            margin-bottom: 20px;
+            color: var(--primary-dark);
+        }
+        
+        /* --- Options (Reused for Drug Buttons) --- */
+        .options {
+            display: grid; /* Changed to grid for buttons */
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 12px;
+        }
+        .drug-btn { /* Reusing your .options label style */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 15px;
+            background-color: var(--white);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.1s;
+            text-align: center;
+            font-weight: 500;
+        }
+        .drug-btn:hover {
+            border-color: var(--primary-color);
+            background-color: #fffdf0;
+            transform: translateY(-2px);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        /* --- Footer & Button --- */
+        .quiz-footer {
+            padding: 20px 30px;
+            background-color: #fdfdfd;
+            border-top: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        #footer-credit {
+            font-size: 0.9em;
+            color: var(--primary-dark);
+            font-weight: bold;
+        }
+        
+        .main-btn {
+            display: inline-block;
+            padding: 12px 30px;
+            font-size: 1em;
+            font-weight: 600;
+            color: var(--primary-color);
+            background-color: var(--primary-dark);
+            border: 1px solid var(--primary-dark);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease;
+            text-decoration: none;
+        }
+        .main-btn:hover {
+            background-color: var(--primary-color);
+            color: var(--primary-dark);
+            border: 1px solid var(--primary-dark);
+        }
+
+        /* --- Additional Styles for this specific functionality --- */
+        .hidden { display: none !important; }
+        
+        /* Detail View Styles */
+        .detail-view {
+            animation: fadeIn 0.3s ease;
+        }
+        .detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .detail-header h2 { margin: 0; text-transform: capitalize; }
+        .detail-section {
+            margin-bottom: 20px;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-dark);
+        }
+        .detail-section h3 { margin-top: 0; font-size: 1.1em; color: #555; }
+        .warning-text { color: #d32f2f; font-weight: bold; }
+        .highlight-text { background-color: #fff9c4; padding: 2px 5px; border-radius: 3px; }
+
+        /* Modal for BP Table */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 90%;
+            width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            border-top: 10px solid var(--primary-color);
+        }
+        .close-modal {
+            position: absolute;
+            top: 10px; right: 20px;
+            font-size: 1.5em;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 10px; border: 1px solid #ddd; text-align: left; font-size: 0.9em; }
+        th { background-color: var(--primary-dark); color: var(--primary-color); }
+        .bp-crisis { background-color: #ffebee; color: #c62828; font-weight: bold; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <header>
+        <h1>INBDE Pro</h1>
+    </header>
+
+    <div id="start-area">
+        <label for="searchDrug" class="question-title">Search Medication:</label>
+        <input type="text" id="user-email" placeholder="Type drug name (e.g., Lisinopril, Epinephrine)..." onkeyup="filterDrugs()">
+        
+        <div style="display: flex; justify-content: flex-end;">
+            <button class="main-btn" onclick="openModal()">View BP Classification</button>
+        </div>
+    </div>
+
+    <div id="quizBody">
+        <div id="drugList" class="options">
+            </div>
+
+        <div id="drugDetail" class="detail-view hidden">
+            <div class="detail-header">
+                <h2 id="detailName">Drug Name</h2>
+                <button class="main-btn" onclick="showList()" style="padding: 8px 15px; font-size: 0.9em;">&larr; Back to List</button>
+            </div>
+            
+            <div class="detail-section">
+                <h3>Category</h3>
+                <p id="detailCategory">Category Name</p>
+            </div>
+            
+            <div class="detail-section">
+                <h3>Mechanism of Action</h3>
+                <p id="detailMoa">Description...</p>
+            </div>
+
+            <div class="detail-section">
+                <h3>Oral Side Effects</h3>
+                <p id="detailOral">Side effects...</p>
+            </div>
+
+            <div class="detail-section">
+                <h3>Interactions & Notes</h3>
+                <p id="detailNotes">Notes...</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="quiz-footer">
+        <span id="footer-credit">Dr. Carlos Petit Lorusso</span>
+    </div>
+</div>
+
+<div id="bpModal" class="modal-overlay hidden">
+    <div class="modal-content">
+        <span class="close-modal" onclick="closeModal()">&times;</span>
+        <h2 style="color: var(--primary-dark); margin-top:0;">AHA Blood Pressure Classification</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Category</th>
+                    <th>Systolic (mm Hg)</th>
+                    <th>Diastolic (mm Hg)</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>NORMAL</td>
+                    <td>&lt; 120</td>
+                    <td>&lt; 80</td>
+                    <td>Healthy</td>
+                </tr>
+                <tr>
+                    <td>ELEVATED</td>
+                    <td>120 - 129</td>
+                    <td>&lt; 80</td>
+                    <td>Stress Reduction</td>
+                </tr>
+                <tr>
+                    <td>High BP (Stage 1)</td>
+                    <td>130 - 139</td>
+                    <td>80 - 89</td>
+                    <td>Lifestyle/Meds</td>
+                </tr>
+                <tr>
+                    <td>High BP (Stage 2)</td>
+                    <td>&ge; 140</td>
+                    <td>&ge; 90</td>
+                    <td>Medication</td>
+                </tr>
+                <tr class="bp-crisis">
+                    <td>HYPERTENSIVE CRISIS</td>
+                    <td>&gt; 180</td>
+                    <td>&gt; 120</td>
+                    <td>CONSULT DOCTOR ASAP</td>
+                </tr>
+            </tbody>
+        </table>
+        <p style="font-size: 0.8em; margin-top: 15px; color: #666;">Source: American Heart Association / INBDE Pro Documents.</p>
+    </div>
+</div>
+
+<script>
+    // --- DATABASE ---
+    const drugsData = [
+        // 1. Diuretics
+        {
+            name: "Hydrochlorothiazide",
+            category: "Diuretics (Thiazide)",
+            moa: "Inhibits Na+/Cl- reabsorption in the Distal Convoluted Tubule.",
+            oral: "<strong>Xerostomia</strong> (Dry Mouth). Lichenoid reactions.",
+            notes: "First line therapy for hypertension with normal kidney function."
+        },
+        {
+            name: "Furosemide (Lasix)",
+            category: "Diuretics (Loop)",
+            moa: "Inhibits Na+/K+/2Cl- cotransporter in the Loop of Henle.",
+            oral: "<strong>Xerostomia</strong>.",
+            notes: "First line for impaired kidney function. NSAIDs can reduce effectiveness."
+        },
+        {
+            name: "Spironolactone",
+            category: "Diuretics (K-Sparing)",
+            moa: "Aldosterone antagonist.",
+            oral: "<strong>Xerostomia</strong>.",
+            notes: "Avoid combining with potassium supplements. Can cause gynecomastia."
+        },
+
+        // 2. Beta-Blockers
+        {
+            name: "Atenolol / Metoprolol",
+            category: "Beta-Blockers (Cardioselective)",
+            moa: "Beta-1 selective blockade (decreases heart rate & contractility).",
+            oral: "<strong>Xerostomia</strong>, Dysgeusia.",
+            notes: "Safe interaction with epinephrine (in normal doses)."
+        },
+        {
+            name: "Propranolol",
+            category: "Beta-Blockers (Non-Selective)",
+            moa: "Blocks Beta-1 and Beta-2 receptors.",
+            oral: "<strong>Xerostomia</strong>, Dysgeusia.",
+            notes: "<span class='warning-text'>ATTENTION:</span> Limit Epinephrine (max 2 carpules). Contraindicated in asthma (interaction with Albuterol)."
+        },
+        
+        // 3. CCBs
+        {
+            name: "Nifedipine / Amlodipine",
+            category: "Calcium Channel Blockers",
+            moa: "Blocks calcium entry into muscle cells, causing vasodilation.",
+            oral: "<span class='highlight-text'><strong>GINGIVAL HYPERPLASIA</strong></span> (Enlarged gums), Xerostomia.",
+            notes: "Manage hyperplasia with strict hygiene. Avoid erythromycin."
+        },
+        {
+            name: "Verapamil",
+            category: "Calcium Channel Blockers",
+            moa: "Calcium channel blockade.",
+            oral: "<span class='highlight-text'><strong>GINGIVAL HYPERPLASIA</strong></span>.",
+            notes: "Can cause constipation."
+        },
+
+        // 4. ACE Inhibitors
+        {
+            name: "Lisinopril / Enalapril",
+            category: "ACE Inhibitors (-pril)",
+            moa: "Inhibits Angiotensin-Converting Enzyme.",
+            oral: "<strong>Dysgeusia</strong> (Altered taste), <strong>Dry Cough</strong>, Angioedema (lip swelling).",
+            notes: "NSAIDs (Ibuprofen) decrease effectiveness."
+        },
+
+        // 5. ARBs
+        {
+            name: "Losartan / Valsartan",
+            category: "ARBs (-sartan)",
+            moa: "Blocks Angiotensin II receptors directly.",
+            oral: "Less oral side effects than ACEIs. Rare Angioedema.",
+            notes: "<span class='warning-text'>CONTRAINDICATED in Pregnancy.</span>"
+        },
+
+        // 6. Alpha Blockers
+        {
+            name: "Prazosin / Doxazosin",
+            category: "Alpha Blockers",
+            moa: "Alpha-1 blockade causing vasodilation.",
+            oral: "Xerostomia.",
+            notes: "<span class='warning-text'>Orthostatic Hypotension:</span> Risk of fainting when standing up from dental chair."
+        },
+
+        // 7. Central Agonists
+        {
+            name: "Clonidine / Methyldopa",
+            category: "Central Alpha-2 Agonists",
+            moa: "Reduces sympathetic outflow from CNS.",
+            oral: "<strong>Severe Xerostomia</strong>. Methyldopa can cause parotid pain.",
+            notes: "High risk of rebound hypertension if stopped suddenly."
+        },
+
+        // 8. Vasodilators
+        {
+            name: "Nitroglycerin",
+            category: "Vasodilator / Anti-Anginal",
+            moa: "Direct vasodilation of coronary arteries.",
+            oral: "Sublingual administration.",
+            notes: "Drug of choice for <strong>Acute Angina</strong>. Do NOT combine with Viagra/Cialis (severe hypotension)."
+        },
+        {
+            name: "Minoxidil",
+            category: "Vasodilator",
+            moa: "Direct vasodilation.",
+            oral: "Hypertrichosis (excess hair growth).",
+            notes: "Used for severe hypertension."
+        },
+
+        // 9. Dental / Other
+        {
+            name: "Epinephrine",
+            category: "Vasoconstrictor (Dental)",
+            moa: "Alpha/Beta agonist.",
+            oral: "Used in local anesthetic.",
+            notes: "Limit to 0.04mg (2 carpules) in cardiac patients or those on Propranolol/TCA."
+        },
+        {
+            name: "Pilocarpine",
+            category: "Cholinergic Agonist",
+            moa: "Stimulates muscarinic receptors.",
+            oral: "Used to TREAT <strong>Xerostomia</strong>.",
+            notes: "Side effects: Sweating, nausea."
+        },
+        {
+            name: "Albuterol",
+            category: "Beta-2 Agonist (Bronchodilator)",
+            moa: "Relaxes airway smooth muscle.",
+            oral: "Xerostomia from inhaler use. Caries risk.",
+            notes: "Blocked by Non-Selective Beta Blockers (Propranolol)."
+        }
+    ];
+
+    // --- LOGIC ---
+
+    const drugListEl = document.getElementById('drugList');
+    const drugDetailEl = document.getElementById('drugDetail');
+    const searchInput = document.getElementById('user-email');
+
+    // Render Buttons
+    function renderDrugs(filter = "") {
+        drugListEl.innerHTML = "";
+        const filtered = drugsData.filter(d => d.name.toLowerCase().includes(filter.toLowerCase()));
+        
+        if(filtered.length === 0) {
+            drugListEl.innerHTML = "<p style='grid-column: 1/-1; text-align:center; color:#888;'>No medications found.</p>";
+            return;
+        }
+
+        filtered.forEach(drug => {
+            const btn = document.createElement('div');
+            btn.className = 'drug-btn';
+            btn.innerText = drug.name;
+            btn.onclick = () => showDetail(drug);
+            drugListEl.appendChild(btn);
+        });
+    }
+
+    // Filter Function
+    function filterDrugs() {
+        renderDrugs(searchInput.value);
+    }
+
+    // Show Detail View
+    function showDetail(drug) {
+        // Populate data
+        document.getElementById('detailName').innerText = drug.name;
+        document.getElementById('detailCategory').innerText = drug.category;
+        document.getElementById('detailMoa').innerText = drug.moa;
+        document.getElementById('detailOral').innerHTML = drug.oral; // InnerHTML for bold tags
+        document.getElementById('detailNotes').innerHTML = drug.notes;
+
+        // Switch views
+        drugListEl.classList.add('hidden');
+        document.getElementById('start-area').classList.add('hidden'); // Hide search too for cleaner look
+        drugDetailEl.classList.remove('hidden');
+    }
+
+    // Back to List
+    function showList() {
+        drugDetailEl.classList.add('hidden');
+        drugListEl.classList.remove('hidden');
+        document.getElementById('start-area').classList.remove('hidden');
+    }
+
+    // Modal Logic
+    function openModal() {
+        document.getElementById('bpModal').classList.remove('hidden');
+    }
+    function closeModal() {
+        document.getElementById('bpModal').classList.add('hidden');
+    }
+    
+    // Close modal on outside click
+    window.onclick = function(event) {
+        const modal = document.getElementById('bpModal');
+        if (event.target == modal) {
+            closeModal();
+        }
+    }
+
+    // Initial Render
+    renderDrugs();
+
+</script>
+
+</body>
+</html>
